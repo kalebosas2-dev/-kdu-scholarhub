@@ -1223,12 +1223,17 @@ button {
 
 @media (max-width: 768px) {
   .admin-sidebar {
-    position: fixed;
-    left: -280px;
-    top: 0;
-    z-index: 1000;
-    transition: left 0.3s ease;
-  }
+  position: fixed;
+  left: -280px;
+  top: 0;
+  bottom: 0;
+  height: 100vh;
+  height: 100dvh;
+  width: 260px;
+  overflow-y: auto;
+  z-index: 1000;
+  transition: left 0.3s ease;
+}
 
   .admin-sidebar.open {
     left: 0;
