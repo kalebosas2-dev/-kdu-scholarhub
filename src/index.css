@@ -1222,15 +1222,20 @@ button {
 }
 
 @media (max-width: 768px) {
-  .admin-sidebar {
+.admin-sidebar {
   position: fixed;
-  left: -280px;
   top: 0;
+  left: -280px;
   bottom: 0;
-  height: 100vh;
-  height: 100dvh;
   width: 260px;
+  height: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 25px;
+  box-sizing: border-box;
   z-index: 1000;
   transition: left 0.3s ease;
 }
