@@ -136,6 +136,11 @@ function App() {
   const [loadingHomepageResources, setLoadingHomepageResources] =
     useState(true);
 
+const [allResources, setAllResources] = useState([]);
+const [loadingAllResources, setLoadingAllResources] = useState(true);
+const [allResourceType, setAllResourceType] = useState("All Materials");
+const [allResourceSearch, setAllResourceSearch] = useState("");
+
   const [publishedResources, setPublishedResources] = useState([]);
   const [loadingProgrammeResources, setLoadingProgrammeResources] =
     useState(false);
@@ -181,7 +186,7 @@ function App() {
         `)
         .eq("published", true)
         .order("created_at", { ascending: false })
-        .limit(6);
+        .limit(3);
 
       if (error) {
         console.error("Homepage resources error:", error.message);
@@ -194,6 +199,39 @@ function App() {
 
     loadHomepageResources();
   }, []);
+
+// Load all published resources
+useEffect(() => {
+  const loadAllResources = async () => {
+    const { data, error } = await supabase
+      .from("resources")
+      .select(`
+        id,
+        title,
+        resource_type,
+        file_path,
+        academic_session,
+        semester,
+        courses (
+          code,
+          title,
+          level
+        )
+      `)
+      .eq("published", true)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("All resources error:", error.message);
+    } else {
+      setAllResources(data || []);
+    }
+
+    setLoadingAllResources(false);
+  };
+
+  loadAllResources();
+}, []);
 
   // Check Supabase authentication session
   useEffect(() => {
@@ -452,6 +490,24 @@ function App() {
       .toLowerCase()
       .includes(search.toLowerCase())
   );
+
+  // Filter all published resources
+const filteredAllResources = allResources.filter((resource) => {
+  const matchesType =
+    allResourceType === "All Materials" ||
+    resource.resource_type === allResourceType;
+
+  const searchText =
+    `${resource.title} ${resource.courses?.code || ""} ${
+      resource.resource_type
+    } ${resource.courses?.level || ""}`.toLowerCase();
+
+  const matchesSearch = searchText.includes(
+    allResourceSearch.toLowerCase()
+  );
+
+  return matchesType && matchesSearch;
+});
 
   // Filter programme resources
   const filteredProgrammeResources = publishedResources.filter(
@@ -761,7 +817,7 @@ function App() {
           </button>
         </div>
 
-        <a href="#resources" className="nav-button">
+        <a href="#all-resources" className="nav-button">
           Explore Materials <ArrowRight size={16} />
         </a>
 
@@ -796,7 +852,7 @@ function App() {
 
             <div className="hero-actions">
               <a
-                href="#resources"
+                href="#all-resources"
                 className="primary-button"
               >
                 Explore Resources <ArrowRight size={18} />
@@ -905,7 +961,7 @@ function App() {
                 EXPLORE OUR LIBRARY
               </span>
 
-              <h2>Find Your Study Materials</h2>
+              <h2>Recently Added</h2>
 
               <p>
                 Search for the resources you need to excel
@@ -913,7 +969,7 @@ function App() {
               </p>
             </div>
 
-            <a href="#resources" className="text-link">
+            <a href="#all-resources" className="text-link">
               Explore all <ArrowRight size={17} />
             </a>
           </div>
@@ -1005,6 +1061,110 @@ function App() {
             )}
           </div>
         </section>
+
+         
+{/* Full Resources Library */}
+<section className="resources-section section" id="all-resources">
+  <div className="section-heading">
+    <div>
+      <span className="eyebrow">COMPLETE ACADEMIC LIBRARY</span>
+      <h2>All Academic Resources</h2>
+      <p>Browse all published past questions, lecture notes and study materials.</p>
+    </div>
+  </div>
+
+  <div className="search-box">
+    <Search size={21} />
+    <input
+      type="text"
+      placeholder="Search all resources..."
+      value={allResourceSearch}
+      onChange={(e) => setAllResourceSearch(e.target.value)}
+    />
+  </div>
+
+  <div className="material-filters">
+    {[
+      "All Materials",
+      "Past Questions",
+      "Lecture Notes",
+      "Textbooks",
+      "Study Guides",
+    ].map((type) => (
+      <button
+        key={type}
+        className={allResourceType === type ? "selected" : ""}
+        onClick={() => setAllResourceType(type)}
+      >
+        {type}
+      </button>
+    ))}
+  </div>
+
+  {loadingAllResources ? (
+    <div className="materials-empty">
+      <h3>Loading resources...</h3>
+    </div>
+  ) : filteredAllResources.length === 0 ? (
+    <div className="materials-empty">
+      <h3>No resources found</h3>
+      <p>Try another search or material category.</p>
+    </div>
+  ) : (
+    <div className="resource-grid">
+      {filteredAllResources.map((resource) => (
+        <article className="resource-card" key={resource.id}>
+          <div className="resource-icon">
+            <FileText size={25} />
+          </div>
+
+          <span className="resource-type">
+            {resource.resource_type}
+          </span>
+
+          <h3>{resource.title}</h3>
+
+          <div className="resource-meta">
+            <span>{resource.courses?.code}</span>
+            <span>{resource.courses?.level} Level</span>
+          </div>
+
+          <p className="resource-session">
+            Academic Session: {resource.academic_session} ·{" "}
+            {resource.semester || "Semester not specified"}
+          </p>
+
+          <div className="resource-footer">
+            <span>
+              <Clock size={15} /> Available for download
+            </span>
+
+            <div className="resource-actions">
+              {(/\.(pdf|jpg|jpeg|png|webp)$/i).test(
+                resource.file_path
+              ) && (
+                <button
+                  onClick={() => handlePreviewResource(resource)}
+                  title="Preview resource"
+                >
+                  Preview
+                </button>
+              )}
+
+              <button
+                aria-label={`Download ${resource.title}`}
+                onClick={() => handleDownloadResource(resource)}
+              >
+                <Download size={19} />
+              </button>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  )}
+</section>
+
 
         {/* Faculties */}
         <section
